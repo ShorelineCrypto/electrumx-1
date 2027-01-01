@@ -27,22 +27,35 @@ ENV SERVICES="tcp://:50001"
 ENV COIN=Bitcoin
 ENV DB_DIRECTORY=/var/lib/electrumx
 ENV DAEMON_URL="http://username:password@hostname:port/"
-ENV ALLOW_ROOT=true
+ENV ALLOW_ROOT=""
+# Note: ElectrumX treats ANY non-empty ALLOW_ROOT value (including "0" or "false") as True.
 ENV DB_ENGINE=rocksdb
 ENV MAX_SEND=10000000
 ENV BANDWIDTH_UNIT_COST=50000
 ENV CACHE_MB=2000
 
+# Run as non-root user electrumx (UID 1000, GID 1000).
+# Host bind mounts must be owned by 1000:1000, e.g.:
+#   chown -R 1000:1000 /home/electrumx/db/
+RUN groupadd -g 1000 electrumx \
+    && useradd -m -u 1000 -g 1000 -s /usr/sbin/nologin electrumx
+
 WORKDIR /usr/src/app
-COPY --from=builder /usr/src/app .
+COPY --from=builder --chown=electrumx:electrumx /usr/src/app .
+
+RUN mkdir -p "$DB_DIRECTORY" \
+    && chown -R electrumx:electrumx "$DB_DIRECTORY"
 
 VOLUME /var/lib/electrumx
 
-RUN mkdir -p "$DB_DIRECTORY" && ulimit -n 1048576
+USER electrumx
+
+STOPSIGNAL SIGTERM
 
 CMD ["/usr/src/app/venv/bin/python", "/usr/src/app/venv/bin/electrumx_server"]
 
 # build it with eg.: `docker build -t electrumx .`
 # run it with eg.:
+# `chown -R 1000:1000 /home/electrumx/db/`
 # `docker run -d --net=host -v /home/electrumx/db/:/var/lib/electrumx -e DAEMON_URL="http://youruser:yourpass@localhost:8332" -e REPORT_SERVICES=tcp://example.com:50001 electrumx`
-# for a clean shutdown, send TERM signal to the running container eg.: `docker kill --signal="TERM" CONTAINER_ID`
+# for a clean shutdown, `docker stop` sends SIGTERM (or `docker kill --signal="TERM" CONTAINER_ID`)

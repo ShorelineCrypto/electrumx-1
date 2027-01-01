@@ -13,7 +13,7 @@ RUN git clone https://github.com/ShorelineCrypto/electrumx-1 /opt/electrumx
 ENV COIN=Nengcoin
 ENV DB_DIRECTORY=/db
 ENV DAEMON_URL="http://RPCUSER:RPCPASSWORD@IP:RPCPORT/"
-ENV SERVICES="tcp://:10001,rpc://0.0.0.0:8001,ssl://:10002,wss://:10003"
+ENV SERVICES="tcp://:10001,rpc://127.0.0.1:8001,ssl://:10002,wss://:10003"
 ENV EVENT_LOOP_POLICY=uvloop
 ENV PEER_DISCOVERY=self
 ENV INITIAL_CONCURRENT=50
@@ -22,18 +22,29 @@ ENV COST_HARD_LIMIT=100000
 ENV BANDWIDTH_UNIT_COST=10000
 ENV SSL_CERTFILE=/ssl/fullchain.pem
 ENV SSL_KEYFILE=/ssl/privkey.pem
-ENV ALLOW_ROOT=true
+# ElectrumX treats ANY non-empty ALLOW_ROOT value (including "0" or "false") as True.
+ENV ALLOW_ROOT=""
 ENV MAX_SEND=10000000
 ENV CACHE_MB=2000
+
+WORKDIR /opt/electrumx
+
+RUN python3.10 setup.py install
+
+# Run as non-root user electrumx (UID 1000, GID 1000).
+# Host bind mounts must be owned/readable by 1000:1000, e.g.:
+#   chown -R 1000:1000 /opt/electrumx/db-NENG /opt/electrumx/ssl
+RUN groupadd -g 1000 electrumx && \
+    useradd -m -u 1000 -g 1000 -s /usr/sbin/nologin electrumx && \
+    mkdir -p "$DB_DIRECTORY" /ssl && \
+    chown -R electrumx:electrumx "$DB_DIRECTORY" /ssl /opt/electrumx
 
 VOLUME /db
 VOLUME /ssl
 
-RUN mkdir -p "$DB_DIRECTORY" && ulimit -n 1048576
-RUN mkdir -p /ssl
+USER electrumx
 
-WORKDIR  /opt/electrumx
+STOPSIGNAL SIGTERM
 
-RUN python3.10 setup.py install
 CMD ["/usr/bin/python3.10", "/opt/electrumx/electrumx_server"]
 
