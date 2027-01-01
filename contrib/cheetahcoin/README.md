@@ -180,7 +180,17 @@ Occasionally ElectrumX may exit with a history overflow error such as:
 struct.error: 'H' format requires 0 <= number <= 65535
 ```
 
-Fix it **as non-root UID `1000:1000`** so LevelDB files are not overwritten as `root` (which would break the next non-root startup):
+### Automatic Recovery (Built-In)
+
+Newly built images from `contrib/cheetahcoin/Dockerfile` use `contrib/electrumx_entrypoint.py` as their `CMD`, which handles this automatically inside the container (no host cron job or Docker socket mount required):
+
+- Streams `electrumx_server` logs normally and forwards `SIGTERM`/`SIGINT` cleanly so LevelDB flushes on stop/restart.
+- When the server exits with `'H' format requires 0 <= number <= 65535`, it automatically runs `electrumx_compact_history` as the same non-root `electrumx` user (`1000:1000`) and restarts `electrumx_server` once compaction completes.
+- Stops with a non-zero exit code if compaction fails or if overflow recurs immediately after compaction (preventing an infinite crash loop).
+
+### Manual Recovery (Older Prebuilt Images)
+
+If you are running an older image without `electrumx_entrypoint.py`, fix it **as non-root UID `1000:1000`** so LevelDB files are not overwritten as `root` (which would break the next non-root startup):
 
 1. Stop/remove the exited container:
    ```bash

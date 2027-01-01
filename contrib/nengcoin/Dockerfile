@@ -46,5 +46,5 @@ USER electrumx
 
 STOPSIGNAL SIGTERM
 
-CMD ["/usr/bin/python3.10", "/opt/electrumx/electrumx_server"]
+CMD ["/usr/bin/python3.10", "/opt/electrumx/contrib/electrumx_entrypoint.py"]
 
