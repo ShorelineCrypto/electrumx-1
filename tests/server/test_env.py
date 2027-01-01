@@ -169,11 +169,11 @@ def test_SERVICES_default_rpc():
     assert e.services[0].port == 8000
     os.environ['SERVICES'] = 'rpc://:800'
     e = Env()
-    assert e.services[0].host == 'localhost'
+    assert str(e.services[0].host) == '127.0.0.1'
     assert e.services[0].port == 800
     os.environ['SERVICES'] = 'rpc://'
     e = Env()
-    assert e.services[0].host == 'localhost'
+    assert str(e.services[0].host) == '127.0.0.1'
     assert e.services[0].port == 8000
 
 

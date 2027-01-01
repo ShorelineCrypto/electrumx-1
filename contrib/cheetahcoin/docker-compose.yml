@@ -1,0 +1,41 @@
+services:
+  electrumx-chta:
+    image: electrumx-chta
+    build: .
+    container_name: electrumx-chta
+    network_mode: host
+    user: "1000:1000"
+    restart: unless-stopped
+    stop_signal: SIGTERM
+    stop_grace_period: 2m
+    security_opt:
+      - no-new-privileges:true
+    ulimits:
+      nofile:
+        soft: 1048576
+        hard: 1048576
+    environment:
+      COIN: Cheetahcoin
+      DB_DIRECTORY: /db
+      # Set real credentials in a local .env file (do not commit .env or passwords).
+      DAEMON_URL: "${DAEMON_URL:-http://youruser:yourpass@127.0.0.1:8546}"
+      REPORT_SERVICES: "${REPORT_SERVICES:-tcp://yourhost:10007,ssl://yourhost:10008,wss://yourhost:10009}"
+      # RPC is bound strictly to loopback (127.0.0.1:8007).
+      # If terminating TLS in host nginx instead, drop ssl:// and wss:// (use ws://127.0.0.1:10009) and remove /ssl below.
+      SERVICES: "${SERVICES:-tcp://:10007,rpc://127.0.0.1:8007,ssl://:10008,wss://:10009}"
+      # ElectrumX treats ANY non-empty ALLOW_ROOT value (including "0" or "false") as True.
+      ALLOW_ROOT: ""
+      SSL_CERTFILE: /ssl/fullchain.pem
+      SSL_KEYFILE: /ssl/privkey.pem
+      EVENT_LOOP_POLICY: uvloop
+      PEER_DISCOVERY: self
+      INITIAL_CONCURRENT: "50"
+      COST_SOFT_LIMIT: "10000"
+      COST_HARD_LIMIT: "100000"
+      BANDWIDTH_UNIT_COST: "10000"
+      MAX_SEND: "10000000"
+      CACHE_MB: "2000"
+    volumes:
+      # Ensure host directories are owned/readable by UID:GID 1000:1000 (electrumx).
+      - /opt/electrumx/db-CHTA:/db
+      - /opt/electrumx/ssl:/ssl:ro
