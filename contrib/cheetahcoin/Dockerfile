@@ -7,7 +7,7 @@ RUN apt-get update && \
 
 RUN python3.10 -m pip install --upgrade pip
 RUN python3.10 -m pip install aiohttp pylru Cython uvloop quark_hash
-RUN python3.10 -m pip install plyvel
+RUN python3.10 -m pip install plyvel "websockets>=10.0,<13.0"
 RUN git clone https://github.com/ShorelineCrypto/electrumx-1 /opt/electrumx
 
 ENV COIN=Cheetahcoin
