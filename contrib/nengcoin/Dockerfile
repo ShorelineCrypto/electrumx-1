@@ -6,8 +6,8 @@ RUN apt-get update && \
         apt-get -y install python3-setuptools python3-multidict python3.10 python3.10-dev libleveldb-dev python3-setuptools python3-multidict gcc g++ libsnappy-dev zlib1g-dev libbz2-dev libgflags-dev build-essential python3-pip git
 
 RUN python3.10 -m pip install --upgrade pip
-RUN python3.10 -m pip install aiohttp pylru Cython uvloop quark_hash
-RUN python3.10 -m pip install plyvel "websockets>=14.0"
+RUN python3.10 -m pip install aiohttp==3.11.15 pylru==1.2.1 Cython==3.0.12 uvloop==0.21.0 websockets==15.0.1 quark_hash
+RUN python3.10 -m pip install plyvel
 RUN git clone https://github.com/ShorelineCrypto/electrumx-1 /opt/electrumx
 
 ENV COIN=Nengcoin
